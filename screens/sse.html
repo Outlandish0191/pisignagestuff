@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Society of Software Engineers — Come in today!</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/sse-mark.svg" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="screen.css" />
+    <script src="../config.js"></script>
+    <script src="../assets/seasons.js"></script>
+    <style>
+      /* The "TV - 9" slide, positions scaled from the 2000x1125 original to the 1280x720 stage. */
+      #stage {
+        color: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <img src="../assets/sse-mark.svg" alt="SSE" style="left: 246px; top: 243px; width: 123px" />
+      <h1 class="t" style="--b: 286; left: 400px; font-size: 44px; font-weight: 700">Society of Software Engineers</h1>
+      <p class="t" style="--b: 356; left: 400px; font-size: 44px">Come in today!</p>
+      <p class="t c" style="--b: 436; --lh: 33px; font-size: 27px">
+        Here you can check out previous class exams, get student<br />mentoring, and hang out!
+      </p>
+      <p class="t c" style="--b: 552; font-size: 25.5px">Lab Hours: <b>12:00 PM to 6:00 PM</b></p>
+    </div>
+    <script>
+      signageSeasonBackground(document.getElementById("stage"));
+      const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1280, innerHeight / 720));
+      addEventListener("resize", fit);
+      fit();
+    </script>
+  </body>
+</html>

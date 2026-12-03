@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- paths (here and in config.js) are relative to the site root, one folder up -->
+    <base href="../" />
+    <title>Events</title>
+    <link rel="icon" type="image/svg+xml" href="assets/sse-mark.svg" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" />
+    <script src="config.js"></script>
+    <script src="assets/seasons.js"></script>
+    <script src="assets/signage-client.js"></script>
+    <script src="assets/locations.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      /* Fixed 1280x720 stage in the coordinates of the "TV - 5" design export, scaled to fit the window. */
+      #stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+        transform: translate(-50%, -50%) scale(var(--s, 1));
+        font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      /* Text placed by baseline like the design: --b is the baseline in px, --lh the line height.
+         0.3633em = Inter ascent (0.96875) minus half its content height (1.2109 / 2). */
+      .t {
+        --lh: 20px;
+        position: absolute;
+        margin: 0;
+        line-height: var(--lh);
+        top: calc(var(--b) * 1px - var(--lh) / 2 - 0.3633em);
+        white-space: nowrap;
+        color: var(--text, #fff);
+      }
+      #logo {
+        position: absolute;
+        left: 46px;
+        top: 46px;
+        width: 50px;
+        height: 50px;
+        object-fit: contain;
+      }
+      #title {
+        --b: 85;
+        left: 123px;
+        font-size: 39px;
+        font-weight: 700;
+      }
+      #tagline {
+        --b: 31;
+        right: 14px;
+        font-size: 20px;
+      }
+      /* Card slots at x = 96, 493, 885 (set per card from SLOTS), y = 121..665. */
+      .card {
+        position: absolute;
+        top: 121px;
+        width: 294px;
+        max-height: 544px; /* the card ends below its text, never past the design's bottom edge (y=665) */
+        border-radius: 7px;
+        overflow: hidden;
+        background: linear-gradient(330deg, #fff, #fbfdff);
+      }
+      /* config cardHeight: "full" keeps every card at the design's full height */
+      .full-cards .card {
+        height: 544px;
+      }
+      .full-cards .card .body {
+        height: 373px;
+      }
+      .card[hidden] {
+        display: none;
+      }
+      .card .head {
+        position: relative;
+        height: 171px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-size: cover;
+        background-position: center;
+      }
+      .card .head img {
+        max-width: 120px;
+        max-height: 125px;
+      }
+      /* Lines land on the design's baselines (card-relative): 197, 216, 235, 253, Description 280, text 299 / 18px. */
+      .card .body {
+        box-sizing: border-box;
+        max-height: 373px; /* 544 - 171 header; fitCards trims text that overflows this */
+        overflow: hidden;
+        padding: 11px 20px 20px;
+        font-size: 15px;
+        line-height: 19px;
+        color: #000;
+      }
+      .card b {
+        font-weight: 700;
+      }
+      .card .where {
+        line-height: 17px;
+      }
+      /* Relative time ("In 3 days") rides on the header so the text below keeps the design's positions. */
+      .card .rel {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.9);
+        color: #1d4fd8;
+        font-size: 15px;
+        line-height: 19px;
+        font-weight: 700;
+      }
+      .card .desc {
+        margin-top: 9px;
+      }
+      .card .desc p {
+        margin: 0;
+        line-height: 18px;
+        display: -webkit-box;
+        -webkit-line-clamp: 9;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .card .info {
+        margin: 12px 0 0;
+        text-align: center;
+      }
+      .card .info img {
+        display: block;
+        margin: 0 auto;
+        height: 110px; /* QR size; bigger scans from further away but leaves less room for the description */
+        max-width: 100%;
+        object-fit: contain;
+      }
+      .card .info.small img {
+        height: 70px; /* tried before hiding the description; still scannable up close */
+      }
+      .card .info figcaption {
+        margin-bottom: 4px;
+        font-weight: 700;
+      }
+      .card .info .link {
+        margin-top: 4px;
+        font-size: 0.8em;
+        font-weight: 400;
+        overflow-wrap: anywhere; /* long URLs wrap inside the card */
+      }
+      /* Happening now: drawn outside the card so nothing inside moves */
+      .card.live {
+        outline: 4px solid #ff2d55;
+        box-shadow: 0 0 40px rgba(255, 45, 85, 0.6);
+        animation: pulse 2s ease-in-out infinite;
+      }
+      .card.live .rel {
+        background: #ff2d55;
+        color: #fff;
+      }
+      @keyframes pulse {
+        50% {
+          box-shadow: 0 0 60px rgba(255, 45, 85, 0.9);
+        }
+      }
+      #empty {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1280px;
+        height: 720px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        padding-top: 120px;
+        box-sizing: border-box;
+      }
+      #empty img {
+        width: 750px;
+        transform: scaleX(-1);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      }
+      #empty .msg {
+        padding: 14px 34px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        font-size: 40px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <img id="logo" alt="" />
+      <h1 id="title" class="t"></h1>
+      <div id="tagline" class="t"></div>
+      <div id="cards"></div>
+    </div>
+    <script>
+      const C = window.SIGNAGE_CONFIG;
+      const HOUR = 3600e3,
+        CACHE_KEY = "signage-api-cache";
+      const FAKE_NOW = Date.parse(
+        new URLSearchParams(location.search).get("now"),
+      ); // testing: screens/events.html?now=2026-12-04T23:15:00Z
+      let apiEvents = [];
+
+      // ---- header / stage ----
+      const stage = document.getElementById("stage");
+      let maxEvents = C.maxEvents, extraCardDays = null;
+      function applySeason(now) { // background, text color and card count follow the season; render() re-checks it
+        const s = signageSeason(new Date(now));
+        stage.style.background = s.background || C.background;
+        stage.style.setProperty("--text", s.textColor ?? C.textColor ?? ""); // title + tagline; use a dark color on light backgrounds
+        maxEvents = s.maxEvents ?? C.maxEvents;
+        extraCardDays = s.extraCardDays ?? null;
+      }
+      applySeason(isNaN(FAKE_NOW) ? Date.now() : FAKE_NOW);
+      stage.classList.toggle("full-cards", C.cardHeight === "full");
+      const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1280, innerHeight / 720));
+      addEventListener("resize", fit);
+      fit();
+      const SLOTS = [96, 493, 885]; // card x positions in the design
+      document.getElementById("title").textContent = C.title;
+      document.getElementById("tagline").textContent = C.tagline;
+      const logo = document.getElementById("logo");
+      if (C.logo) logo.src = C.logo;
+      else logo.remove();
+
+      // ---- data ----
+      async function loadApi() {
+        if (!C.apiUrl && !C.server) return;
+        try {
+          apiEvents = await signageFetchEvents();
+          localStorage.setItem(CACHE_KEY, JSON.stringify(apiEvents));
+        } catch (e) {
+          console.warn("API fetch failed, using cached copy", e);
+          apiEvents = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+        }
+      }
+
+      function buildEvents() {
+        const fromApi = apiEvents.map((a) => {
+          let e = {
+            id: a.id,
+            title: a.title,
+            description: a.description,
+            location: a.location,
+            start: a.date,
+            infoImage: a.infoImage,
+            infoCaption: a.infoCaption,
+            infoLink: a.infoLink,
+            headerBackground: a.image
+              ? `url("${a.image.replace(/["\\]/g, encodeURIComponent)}") center / cover`
+              : undefined,
+          };
+          for (const rule of C.rules || [])
+            if (new RegExp(rule.match, "i").test(a.title))
+              e = { ...e, ...strip(rule) };
+          return { ...e, ...(C.overrides || {})[a.id] };
+        });
+        return [...fromApi, ...(C.manualEvents || [])]
+          .map((e) => ({
+            ...C.defaults,
+            ...strip(e),
+            startMs: Date.parse(e.start),
+          }))
+          .filter((e) => !e.hide && !isNaN(e.startMs));
+      }
+      // Drop undefined/empty values so they don't wipe defaults.
+      function strip(o) {
+        const r = {};
+        for (const k in o)
+          if (o[k] !== undefined && o[k] !== "" && k !== "match") r[k] = o[k];
+        return r;
+      }
+
+      // ---- time ----
+      function relative(startMs, endMs, now) {
+        if (now >= startMs && now < endMs) return "Happening Now!";
+        const min = Math.round((startMs - now) / 60e3);
+        if (min < 1) return "Starting now";
+        if (min < 60) return `In ${min} minute${min === 1 ? "" : "s"}`;
+        const hrs = Math.round(min / 60);
+        if (hrs < 24) return `In ${hrs} hour${hrs === 1 ? "" : "s"}`;
+        const days = Math.round(min / 1440);
+        return days === 1 ? "Tomorrow" : `In ${days} days`;
+      }
+      console.assert(relative(0, 5 * HOUR, 1) === "Happening Now!");
+      console.assert(relative(30 * 60e3, 1e12, 0) === "In 30 minutes");
+      console.assert(relative(HOUR, 1e12, 0) === "In 1 hour");
+      console.assert(relative(3 * HOUR, 1e12, 0) === "In 3 hours");
+      console.assert(relative(26 * HOUR, 1e12, 0) === "Tomorrow");
+
+      // ---- render ----
+      function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      }
+      function line(label, value, cls) {
+        const p = el("div", cls);
+        p.append(el("b", null, label + " "), value);
+        return p;
+      }
+
+      function render() {
+        const now = isNaN(FAKE_NOW) ? Date.now() : FAKE_NOW;
+        applySeason(now);
+        const all = buildEvents().sort((a, b) => a.startMs - b.startMs);
+        // No end time in the API: explicit durationHours wins, else liveMaxHours or until the next event starts.
+        for (const e of all) {
+          const next = all.find((n) => n.startMs > e.startMs);
+          e.endMs =
+            e.durationHours != null
+              ? e.startMs + e.durationHours * HOUR
+              : Math.min(
+                  e.startMs + C.liveMaxHours * HOUR,
+                  next ? next.startMs : Infinity,
+                );
+        }
+        const events = all
+          .filter(
+            (e) =>
+              e.endMs > now && e.startMs - now < C.hideAfterDays * 24 * HOUR,
+          )
+          .filter((e, i) => i < 2 || extraCardDays == null || e.startMs - now <= extraCardDays * 24 * HOUR) // 3rd+ card: only if soon
+          .slice(0, Math.min(maxEvents, SLOTS.length));
+
+        const cards = document.getElementById("cards");
+        cards.replaceChildren();
+        if (!events.length) {
+          const empty = el("div");
+          empty.id = "empty";
+          const gif = el("img");
+          gif.src = "assets/tumbleweed.gif";
+          gif.alt = "";
+          empty.append(gif);
+          empty.append(el("div", "msg", "Nothing going on..."));
+          cards.append(empty);
+        }
+        for (const [i, e] of events.entries()) {
+          const card = el("div", "card");
+          card.style.left = SLOTS[i] + "px";
+          const head = el("div", "head");
+          head.style.background = e.headerBackground;
+          if (e.logo) {
+            const img = el("img");
+            img.src = e.logo;
+            img.alt = "";
+            head.append(img);
+          }
+          const body = el("div", "body");
+          const rel = relative(e.startMs, e.endMs, now);
+          if (rel === "Happening Now!") card.classList.add("live");
+          head.append(el("div", "rel", rel));
+          body.append(
+            el("div", null, null),
+            line("When:", signageWhen(e.startMs, now)),
+            line("Where:", placeText(e.location, new Date(e.startMs)) || "TBA", "where"),
+          );
+          body.firstChild.append(
+            el("b", null, e.title),
+            el("br"),
+            el("b", null, `Presented By: ${e.presenter}`),
+          );
+          if (e.description) {
+            const d = el("div", "desc");
+            d.append(
+              el("b", null, "Description"),
+              el("p", null, e.description),
+            );
+            body.append(d);
+          }
+          if (e.infoImage) {
+            // e.g. a QR for a form tied to this event
+            const f = el("figure", "info"),
+              img = el("img");
+            img.src = e.infoImage;
+            img.alt = e.infoCaption || "";
+            img.onerror = () => f.remove();
+            if (e.infoCaption) f.append(el("figcaption", null, e.infoCaption)); // caption sits above the image
+            f.append(img);
+            if (e.infoLink) f.append(el("div", "link", e.infoLink)); // small, unbolded, below the image
+            body.append(f);
+          }
+          const inner = el("div", "inner");
+          inner.append(head, body);
+          card.append(inner);
+          cards.append(card);
+        }
+        fitCards();
+      }
+
+      // Show as many cards as stay readable, dropping the latest first. In each shown card, drop the
+      // description, then the info image, if the rest needs their room (a smaller QR is tried first, so the description
+      // survives when it can; the image, usually a QR, beats the text).
+      function fitCards() {
+        const cards = [...document.querySelectorAll(".card")];
+        const fits = (c) => {
+          const b = c.querySelector(".body"),
+            d = c.querySelector(".desc"),
+            i = c.querySelector(".info");
+          // showInfo: 2 = full QR, 1 = small QR, 0 = none. A smaller QR is tried before the description goes.
+          for (const [showDesc, showInfo] of [[1, 2], [1, 1], [0, 2], [0, 1], [1, 0], [0, 0]]) {
+            if (d) d.hidden = !showDesc;
+            if (i) i.hidden = !showInfo;
+            if (i) i.classList.toggle("small", showInfo === 1);
+            if (b.scrollHeight <= b.clientHeight + 1) return true;
+          }
+          return false;
+        };
+        cards.forEach((c) => (c.hidden = false));
+        for (let n = cards.length; n > 1 && !cards.slice(0, n).every(fits); n--)
+          cards[n - 1].hidden = true;
+        if (cards.length) fits(cards[0]); // the first card always shows; still trim its description if needed
+      }
+
+      loadApi().then(render);
+      setInterval(render, 30e3);
+      setInterval(() => loadApi().then(render), C.refreshMinutes * 60e3);
+    </script>
+  </body>
+</html>

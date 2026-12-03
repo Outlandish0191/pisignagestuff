@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- paths are relative to the site root, one folder up -->
+    <base href="../" />
+    <title>Info</title>
+    <link rel="icon" type="image/svg+xml" href="assets/sse-mark.svg" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />
+    <link rel="stylesheet" href="screens/screen.css" />
+    <script src="config.js"></script>
+    <script src="assets/seasons.js"></script>
+    <script src="assets/qrcode.js"></script>
+    <script>
+      // ---- Edit this block for each announcement ----
+      const INFO = {
+        title: "Volunteer", // next to the SSE logo
+        headline: "Come talk to high school students about Software Engineering!",
+        // one string per line
+        lines: [
+          "High school visit this Monday 11/10 at 9:30 am at the Webster Thomas High school with Professor Martinez!!",
+          "We need students to talk about what Software Engineering is to high school students who don’t know.",
+          "It's a great opportunity for networking and building your public speaking skills!",
+          "You’ll also be paid for your time! QR code to sign up below:",
+        ],
+        qrUrl: "https://forms.gle/REPLACE-ME", // what the QR opens; "" hides the QR
+      };
+    </script>
+    <style>
+      /* Laid out from the original 2000x1125 slide, scaled to the 1280x720 stage. */
+      #stage .col {
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 90px;
+        box-sizing: border-box;
+        text-align: center;
+      }
+      #stage .col * {
+        position: static;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+      header img {
+        height: 70px;
+      }
+      h1 {
+        font-size: 44px;
+        font-weight: 700;
+        color: #45433f;
+      }
+      h2 {
+        margin-top: 60px !important;
+        font-size: 30px;
+        font-weight: 700;
+        color: #000;
+      }
+      #lines {
+        margin-top: 14px !important;
+        font-size: 20px;
+        line-height: 26px;
+        font-weight: 600;
+        color: #5e5551;
+      }
+      #qr {
+        margin-top: 26px !important;
+        width: 254px;
+        height: 254px;
+      }
+      #qr svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div class="col">
+        <header>
+          <img src="assets/sse-mark.svg" alt="SSE" />
+          <h1 id="title"></h1>
+        </header>
+        <h2 id="headline"></h2>
+        <div id="lines"></div>
+        <div id="qr"></div>
+      </div>
+    </div>
+    <script>
+      const stage = document.getElementById("stage");
+      signageSeasonBackground(stage);
+      document.getElementById("title").textContent = INFO.title;
+      document.getElementById("headline").textContent = INFO.headline;
+      document.getElementById("lines").replaceChildren(
+        ...INFO.lines.map((t) => Object.assign(document.createElement("div"), { textContent: t })),
+      );
+      const qrBox = document.getElementById("qr");
+      if (INFO.qrUrl) {
+        const qr = qrcode(0, "M");
+        qr.addData(INFO.qrUrl);
+        qr.make();
+        qrBox.innerHTML = qr.createSvgTag({ cellSize: 1, margin: 0, scalable: true });
+      } else qrBox.remove();
+
+      const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1280, innerHeight / 720));
+      addEventListener("resize", fit);
+      fit();
+    </script>
+  </body>
+</html>

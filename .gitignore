@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# piSignage account data saved by server/pisignage-dump.js (group and playlist details)
+server/pisignage-dump.json
+
+# companion server telemetry log (written at runtime)
+server/telemetry.jsonl
+
+# dependencies and editor files
+node_modules/
+*.swp

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- paths are relative to the site root, one folder up -->
+    <base href="../" />
+    <script src="config.js"></script>
+    <script src="assets/seasons.js"></script>
+    <title>SSE Members went to...</title>
+    <link rel="icon" type="image/svg+xml" href="assets/sse-mark.svg" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />
+    <link rel="stylesheet" href="screens/screen.css" />
+    <style>
+      /* Each logo fills the box it had in the original design. Official SVGs where Wikimedia has the
+         same artwork; NVIDIA (stacked), Fidelity Investments and Emerson are PNG cut-outs from the design. */
+      .logo {
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <img src="assets/sse-mark.svg" alt="SSE" style="left: 365px; top: 94px; width: 73px" />
+      <h1 class="t" style="--b: 146; left: 464px; font-size: 42px; font-weight: 700; color: #3e3f48">SSE Members went to...</h1>
+
+      <img class="logo" src="assets/logos/google.svg" alt="Google" style="left: 296px; top: 225px; width: 149px; height: 50px" />
+      <img class="logo" src="assets/logos/microsoft.svg" alt="Microsoft" style="left: 504px; top: 221px; width: 210px; height: 46px" />
+      <img class="logo" src="assets/logos/amazon.svg" alt="Amazon" style="left: 762px; top: 225px; width: 177px; height: 56px" />
+
+      <img class="logo" src="assets/logos/meta.svg" alt="Meta" style="left: 342px; top: 308px; width: 193px; height: 44px" />
+      <img class="logo" src="assets/logos/nasa.svg" alt="NASA" style="left: 569px; top: 291px; width: 92px; height: 74px" />
+      <img class="logo" src="assets/logos/paychex.svg" alt="Paychex" style="left: 676px; top: 309px; width: 240px; height: 40px" />
+
+      <img class="logo" src="assets/logos/intel.svg" alt="Intel" style="left: 322px; top: 396px; width: 114px; height: 45px" />
+      <img class="logo" src="assets/logos/apple.svg" alt="Apple" style="left: 477px; top: 387px; width: 53px; height: 65px" />
+      <img class="logo" src="assets/logos/disney-plus.svg" alt="Disney+" style="left: 577px; top: 382px; width: 120px; height: 66px" />
+      <img class="logo" src="assets/logos/honeywell.svg" alt="Honeywell" style="left: 730px; top: 402px; width: 232px; height: 44px" />
+
+      <img class="logo" src="assets/logos/nvidia.svg" alt="NVIDIA" style="left: 280px; top: 468px; width: 123px; height: 92px" />
+      <img class="logo" src="assets/logos/fidelity.svg" alt="Fidelity Investments" style="left: 428px; top: 493px; width: 194px; height: 44px" />
+      <img class="logo" src="assets/logos/emerson.svg" alt="Emerson" style="left: 642px; top: 477px; width: 147px; height: 63px" />
+      <img class="logo" src="assets/logos/mt-bank.svg" alt="M&amp;T Bank" style="left: 812px; top: 492px; width: 186px; height: 36px" />
+
+      <p class="t" style="--b: 599; left: 566px; font-size: 24px; font-weight: 600; color: #555b60">...and more!</p>
+    </div>
+    <script>
+      signageSeasonBackground(document.getElementById("stage"));
+      const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1280, innerHeight / 720));
+      addEventListener("resize", fit);
+      fit();
+    </script>
+  </body>
+</html>

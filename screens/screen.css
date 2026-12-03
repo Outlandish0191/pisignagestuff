@@ -1,0 +1,42 @@
+/* Shared by the screen pages: a fixed 1280x720 stage (the SVG export's coordinates), scaled to fit the window. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(var(--s, 1));
+  font-family: "Inter", system-ui, sans-serif;
+}
+#stage * {
+  position: absolute;
+  margin: 0;
+}
+#stage b,
+#stage br,
+#stage span,
+#stage li {
+  position: static;
+}
+/* Text placed by baseline like the SVG: --b is the first baseline in px, --lh the line height.
+   0.3633em = Inter ascent (0.96875) minus half its content height (1.2109 / 2). */
+.t {
+  --lh: 20px;
+  line-height: var(--lh);
+  top: calc(var(--b) * 1px - var(--lh) / 2 - 0.3633em);
+  white-space: nowrap;
+  font-weight: 400;
+}
+.c {
+  left: 0;
+  width: 100%;
+  text-align: center;
+}

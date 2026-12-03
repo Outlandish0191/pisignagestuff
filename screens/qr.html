@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- paths (here and in config.js) are relative to the site root, one folder up -->
+    <base href="../" />
+    <title>Event Check-in</title>
+    <link rel="icon" type="image/svg+xml" href="assets/sse-mark.svg" />
+    <script src="config.js"></script>
+    <script src="assets/seasons.js"></script>
+    <script src="assets/signage-client.js"></script>
+    <script src="assets/qrcode.js"></script>
+    <script src="assets/locations.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      body {
+        font-family:
+          "Inter",
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      /* Fluid layout: sizes follow the window. Landscape = QR left / text right; portrait = stacked; tiny = QR only. */
+      #stage {
+        position: fixed;
+        inset: 0;
+        box-sizing: border-box;
+        padding: 4vmin 5vmin;
+        display: flex;
+        flex-direction: column;
+        gap: 3vmin;
+        background-size: cover;
+        background-position: center;
+        color: #fff;
+      }
+      header {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 2.5vmin;
+      }
+      header img {
+        height: 7vmin;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 6vmin;
+        font-weight: 700;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      }
+      #main {
+        --f: min(1vmin, 0.55vw);
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6vmin;
+      }
+      #qr {
+        --s: min(calc(100vh - 22vmin), 46vw);
+        flex: none;
+        width: var(--s);
+        height: var(--s);
+        box-sizing: border-box;
+        padding: calc(var(--s) * 0.045);
+        background: #fff;
+        border-radius: calc(var(--s) * 0.03);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      }
+      #qr svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      /* --f (on #main) is one "font unit": limited by height and by the width left for text. If the text doesn't fit, JS hides it. */
+      #info {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 60vw;
+        max-height: 100%;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+        /* dark panel so the white text reads on a bright photo background */
+        box-sizing: border-box;
+        padding: 3vmin 3.5vmin;
+        border-radius: 2vmin;
+        background: rgba(8, 20, 48, 0.6);
+      }
+      #rel {
+        display: inline-block;
+        padding: 0.15em 0.65em;
+        border-radius: 999px;
+        background: #fff;
+        color: #1d4fd8;
+        font-size: calc(3.8 * var(--f));
+        font-weight: 700;
+        text-shadow: none;
+      }
+      #rel.live {
+        background: #ff2d55;
+        color: #fff;
+        animation: pulse 2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          box-shadow: 0 0 40px rgba(255, 45, 85, 0.9);
+        }
+      }
+      #etitle {
+        margin: 0.4em 0 0.3em;
+        font-size: calc(8 * var(--f));
+        line-height: 1.05;
+        font-weight: 800;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .line {
+        font-size: calc(4 * var(--f));
+        margin: 0.2em 0;
+      }
+      /* description: shown only when everything else fits too (fitInfo drops it first) */
+      #desc {
+        margin-top: 0.6em;
+        font-size: calc(3.4 * var(--f));
+        line-height: 1.25;
+        opacity: 0.9;
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      #desc[hidden] {
+        display: none;
+      }
+      #scan,
+      #scan2,
+      #noattend {
+        margin-top: 1.2em;
+        font-size: calc(4.5 * var(--f));
+        font-weight: 700;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+      #scan2 {
+        display: none;
+      }
+      #empty {
+        margin: auto;
+        padding: 3vmin 4vmin;
+        border-radius: 2vmin;
+        background: rgba(8, 20, 48, 0.6);
+        font-size: 5vmin;
+        text-align: center;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      }
+
+      @media (max-aspect-ratio: 1/1) {
+        /* portrait: event info on top, QR, then the scan caption */
+        #main {
+          --f: min(1vw, 0.42vh);
+          flex-direction: column;
+          gap: 3vh;
+        }
+        #qr {
+          --s: min(88vw, 52vh);
+        }
+        #info {
+          order: -1;
+          flex: 0 1 auto;
+          min-height: 0;
+          max-width: none;
+          text-align: center;
+        }
+        #etitle {
+          -webkit-line-clamp: 2;
+        }
+        #scan {
+          display: none;
+        }
+        #scan2 {
+          display: block;
+          flex: none;
+          margin: 0;
+          text-align: center;
+        }
+      }
+      @media (max-width: 420px), (max-height: 360px) {
+        /* too small for text: QR only */
+        header,
+        #info,
+        #scan2 {
+          display: none;
+        }
+        #stage {
+          padding: 3vmin;
+        }
+        #qr {
+          --s: calc(100vmin - 6vmin);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <header>
+        <img id="logo" alt="" />
+        <h1 id="title"></h1>
+      </header>
+      <div id="main"></div>
+    </div>
+    <script>
+      // Shows the check-in QR for the attendance event happening or next (checkinEvent). The schedule sets when this page plays.
+      // For testing: qr.html?now=2026-12-10T19:00-05:00
+      // qr.html?event=<id> shows that event instead, past or future (the API's id, or an id you give a manual event in config.js).
+      const C = window.SIGNAGE_CONFIG;
+      const EVENT_ID = new URLSearchParams(location.search).get("event");
+      const HOUR = 3600e3,
+        CACHE_KEY = "signage-api-cache"; // same cache as screens/events.html
+      const FAKE_NOW = Date.parse(
+        new URLSearchParams(location.search).get("now"),
+      );
+      const nowMs = () => (isNaN(FAKE_NOW) ? Date.now() : FAKE_NOW);
+      const SITE = C.apiUrl ? new URL(C.apiUrl).origin : "https://sse.rit.edu";
+      let apiEvents = [];
+
+      const stage = document.getElementById("stage");
+      const applySeason = () => (stage.style.background = signageSeasonGradient(new Date(nowMs()))); // gradient only: specials are events-only
+      applySeason();
+      document.getElementById("title").textContent = C.title;
+      const logo = document.getElementById("logo");
+      if (C.logo) logo.src = C.logo;
+      else logo.remove();
+
+      // ---- data: same as screens/events.html (keep in sync) ----
+      async function loadApi() {
+        if (!C.apiUrl && !C.server) return;
+        try {
+          apiEvents = await signageFetchEvents();
+          localStorage.setItem(CACHE_KEY, JSON.stringify(apiEvents));
+        } catch (e) {
+          console.warn("API fetch failed, using cached copy", e);
+          apiEvents = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+        }
+      }
+      function buildEvents() {
+        const fromApi = apiEvents.map((a) => {
+          let e = {
+            id: a.id,
+            title: a.title,
+            description: a.description,
+            location: a.location,
+            start: a.date,
+            attendanceEnabled: a.attendanceEnabled,
+          };
+          for (const rule of C.rules || [])
+            if (new RegExp(rule.match, "i").test(a.title))
+              e = { ...e, ...strip(rule) };
+          return { ...e, ...(C.overrides || {})[a.id] };
+        });
+        return [...fromApi, ...(C.manualEvents || [])]
+          .map((e) => ({
+            ...C.defaults,
+            ...strip(e),
+            startMs: Date.parse(e.start),
+          }))
+          .filter((e) => !e.hide && !isNaN(e.startMs));
+      }
+      function strip(o) {
+        const r = {};
+        for (const k in o)
+          if (o[k] !== undefined && o[k] !== "" && k !== "match") r[k] = o[k];
+        return r;
+      }
+
+      // ?event=<id> (testing): that event, past or future.
+      function pick(all) {
+        all.sort((a, b) => a.startMs - b.startMs);
+        return all.find((e) => e.id != null && String(e.id) === EVENT_ID);
+      }
+
+      // The attendance event to check in to now: the one happening, else the next one. It ends at liveMaxHours
+      // (or durationHours), or when the next attendance event starts. The schedule decides when this page is shown.
+      function checkinEvent(all, now) {
+        const att = all.filter((e) => qrTarget(e)).sort((a, b) => a.startMs - b.startMs);
+        for (const [i, e] of att.entries()) {
+          const next = att[i + 1];
+          const end = Math.min(
+            e.durationHours != null ? e.startMs + e.durationHours * HOUR : e.startMs + C.liveMaxHours * HOUR,
+            next ? next.startMs : Infinity,
+          );
+          if (now < end) return { ...e, endMs: end };
+        }
+        return null;
+      }
+      {
+        // self-check (liveMaxHours 5): A attendance 0h; B no attendance 2h (no effect); C attendance 8h; D attendance 14h
+        const t = (now) =>
+          checkinEvent(
+            [
+              { id: "a", attendanceEnabled: true, title: "A", startMs: 0 },
+              { id: "b", attendanceEnabled: false, title: "B", startMs: 2 * HOUR },
+              { id: "c", attendanceEnabled: true, title: "C", startMs: 8 * HOUR },
+              { id: "d", attendanceEnabled: true, title: "D", startMs: 14 * HOUR },
+            ],
+            now,
+          )?.title;
+        console.assert(
+          t(-1 * HOUR) === "A" &&
+            t(4.99 * HOUR) === "A" &&
+            t(5 * HOUR) === "C" &&
+            t(12.99 * HOUR) === "C" &&
+            t(13 * HOUR) === "D" &&
+            t(19.1 * HOUR) === undefined,
+          "checkinEvent()",
+        );
+      }
+
+      // Where the QR points: per-event qrUrl from config wins, else the site's attendance page (what its /api/event/[id]/qr encodes).
+      // No attendance -> null: no QR, a message in its place.
+      function qrTarget(e) {
+        if (e.qrUrl) return { url: e.qrUrl, caption: "Scan for event info" };
+        if (e.id && e.attendanceEnabled)
+          return {
+            url: `${SITE}/events/${encodeURIComponent(e.id)}/attend`,
+            caption: "Scan to check in!",
+          };
+        return null;
+      }
+
+      // ---- render ----
+      function relative(startMs, endMs, now) {
+        if (now >= endMs) return "Ended"; // only reachable with ?event=
+        if (now >= startMs) return "Happening Now!";
+        const min = Math.round((startMs - now) / 60e3);
+        if (min < 1) return "Starting now";
+        if (min < 60) return `In ${min} minute${min === 1 ? "" : "s"}`;
+        const hrs = Math.round(min / 60);
+        if (hrs < 24) return `In ${hrs} hour${hrs === 1 ? "" : "s"}`;
+        const days = Math.round(min / 1440);
+        return days === 1 ? "Tomorrow" : `In ${days} days`;
+      }
+      function el(tag, id, text) {
+        const n = document.createElement(tag);
+        if (id) n.id = id;
+        if (text != null) n.textContent = text;
+        return n;
+      }
+
+      let shownKey = "";
+      function render() {
+        applySeason(); // a season can start while the page is open
+        const now = nowMs(),
+          main = document.getElementById("main");
+        const e = EVENT_ID ? pick(buildEvents()) : checkinEvent(buildEvents(), now);
+        if (!e) {
+          if (shownKey !== "none")
+            main.replaceChildren(el("div", "empty", EVENT_ID ? "Event not found" : "No check-in right now"));
+          shownKey = "none";
+          return;
+        }
+        const rel = relative(e.startMs, e.endMs, now),
+          target = qrTarget(e);
+        const key = [target?.url, e.title, e.presenter, rel, e.location, e.description].join("|");
+        if (key === shownKey) return; // avoid redrawing the QR every tick
+        shownKey = key;
+
+        // No attendance: no QR at all, just the event text and a note.
+        const box = target && el("div", "qr");
+        if (box) {
+          const qr = qrcode(0, "M");
+          qr.addData(target.url);
+          qr.make();
+          box.innerHTML = qr.createSvgTag({
+            cellSize: 1,
+            margin: 0,
+            scalable: true,
+          });
+        }
+        const caption = target?.caption ?? "";
+
+        const info = el("div", "info");
+        const line = (text) => Object.assign(el("div", null, text), { className: "line" });
+        const pill = el("div", "rel", rel);
+        if (rel === "Happening Now!") pill.className = "live";
+        info.append(
+          pill,
+          el("div", "etitle", e.title),
+          // "SSE" is the config default, so it says nothing on this screen.
+          ...(e.presenter?.trim() && !/^sse$/i.test(e.presenter.trim()) ? [line(`Presented By: ${e.presenter.trim()}`)] : []),
+          line(signageWhen(e.startMs, now)),
+          line(`Where: ${placeText(e.location, new Date(e.startMs)) || "TBA"}`),
+          ...(e.description ? [el("div", "desc", e.description)] : []),
+          caption ? el("div", "scan", caption) : el("div", "noattend", "Attendance isn't enabled for this event, no need to check in."),
+        );
+        main.replaceChildren(...(box ? [box] : []), info, ...(caption ? [el("div", "scan2", caption)] : []));
+        fitInfo();
+      }
+
+      // QR has priority: if the event text would be cut off or too small to read, hide it rather than show it badly.
+      // The description goes first: it's dropped before the rest of the event text is.
+      function fitInfo() {
+        const info = document.getElementById("info");
+        if (!info) return;
+        const desc = document.getElementById("desc");
+        const small = (n) => parseFloat(getComputedStyle(n).fontSize) < 11;
+        const overflows = () => info.scrollHeight > info.clientHeight + 1;
+        info.hidden = false;
+        if (desc) desc.hidden = false;
+        if (desc && (small(desc) || overflows())) desc.hidden = true;
+        info.hidden = small(info.querySelector(".line")) || overflows();
+      }
+      addEventListener("resize", fitInfo);
+
+      loadApi().then(render);
+      setInterval(render, 30e3);
+      setInterval(() => loadApi().then(render), C.refreshMinutes * 60e3);
+    </script>
+  </body>
+</html>

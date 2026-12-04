@@ -19,6 +19,11 @@ window.SIGNAGE_CONFIG = {
   title: "Events",
   // tagline: "Here's our event schedule for the week!", // top-right text; uncomment to show it
   logo: "assets/sse-mark.svg", // top-left logo (png/svg), "" to hide
+  // Dated specials on the events page (inside TV shows it too). "MM-DD" in timeZone, applies for the whole day.
+  specialDays: {
+    "11-10": { image: "assets/WreckEdmundFitzgerald.jpg"},
+    "04-01": { logo: "assets/sse-logo-april-fools.svg" }, // April Fools: the hand-drawn cube for the whole day
+  },
   textColor: "", // title + tagline color on events.html; "" = white
   // Seasons: the switch happens on these dates, in timeZone. "start" is MM-DD. A season lasts until the next one
   // starts; the last one runs past New Year. Default: four equal seasons of 91 days (summer 92), starting fall on Aug 25.

@@ -4,31 +4,58 @@
     <meta charset="utf-8" />
     <title>Lab Hours</title>
     <link rel="icon" type="image/svg+xml" href="../assets/sse-mark.svg" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" />
-    <link rel="stylesheet" href="screen.css" />
     <style>
-      #stage {
-        color: #fff;
-        background: linear-gradient(135deg, rgba(72, 145, 255, 0) 15%, rgba(72, 145, 255, 0.1) 87%), #1b262c;
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
       }
     </style>
   </head>
   <body>
-    <div id="stage">
-      <img src="img/sse-logo.png" alt="SSE" style="left: 596px; top: 200px; width: 88px; height: 88px" />
-      <h1 class="t c" style="--b: 383.9; font-size: 72px; font-weight: 700; letter-spacing: -0.025em">Society of Software Engineers</h1>
-      <p class="t c" style="--b: 456; font-size: 25.5px">Lab Hours: <b>12:00 PM to 6:00 PM</b></p>
-      <p class="t c" style="--b: 588; font-size: 25.5px">Screen will go black automatically at 7:30 PM</p>
-      <svg style="left: 610px; top: 608px; opacity: 0.3" width="60" height="60" viewBox="610 608 60 60" fill="none">
-            <path d="M613.961 637.05C613.961 651.962 626.049 664.05 640.961 664.05C652.323 664.05 662.045 657.033 666.03 647.096C662.921 648.346 659.518 649.05 655.961 649.05C641.049 649.05 628.961 636.962 628.961 622.05C628.961 618.51 629.655 615.088 630.894 611.99C620.968 615.981 613.961 625.697 613.961 637.05Z" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
-      </svg>
-      <!-- the export dims the whole screen with a 60% black layer -->
-      <div style="inset: 0; background: rgba(0, 0, 0, 0.6)"></div>
-    </div>
+    <!-- Shows the SSE page while the lab is open, the lab-hours archive while it is closed, and black when the screen is off. -->
+    <iframe id="frame" title="Lab hours"></iframe>
     <script>
-      const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1280, innerHeight / 720));
-      addEventListener("resize", fit);
-      fit();
+      const TZ = "America/New_York";
+      const OPEN = 12 * 60, CLOSE = 18 * 60; // lab hours, in minutes after midnight
+      const ON = 7 * 60, OFF = 19 * 60 + 30; // screen on from ON to OFF; ON is a guess, the archive only says it goes black at 7:30 PM
+      const pageFor = (t) => (t >= OPEN && t < CLOSE ? "sse.html" : t >= ON && t < OFF ? "lab-hours-archive.html" : null);
+      console.assert(
+        pageFor(6 * 60 + 59) === null &&
+          pageFor(7 * 60) === "lab-hours-archive.html" &&
+          pageFor(11 * 60 + 59) === "lab-hours-archive.html" &&
+          pageFor(12 * 60) === "sse.html" &&
+          pageFor(17 * 60 + 59) === "sse.html" &&
+          pageFor(18 * 60) === "lab-hours-archive.html" &&
+          pageFor(19 * 60 + 29) === "lab-hours-archive.html" &&
+          pageFor(19 * 60 + 30) === null &&
+          pageFor(0) === null
+      );
+      const minutesNow = () => {
+        const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+          .format(new Date())
+          .split(":");
+        return h * 60 + +m;
+      };
+      let shown;
+      const update = () => {
+        const page = pageFor(minutesNow());
+        if (page === shown) return; // swap only on a change, so the open page isn't reloaded every check
+        shown = page;
+        frame.hidden = !page;
+        if (page) frame.src = page;
+      };
+      update();
+      setInterval(update, 30e3);
     </script>
   </body>
 </html>

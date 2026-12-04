@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- paths are relative to the site root, one folder up (same as the other screens) -->
+    <base href="../" />
+    <title>Inside TV</title>
+    <link rel="icon" type="image/svg+xml" href="assets/sse-mark.svg" />
+    <script src="config.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      iframe {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      iframe[hidden] {
+        display: none;
+      }
+      #clock {
+        /* top-right corner; the clock page fits itself to this box, so a smaller box is a smaller clock */
+        top: 0;
+        right: 0;
+        bottom: auto;
+        left: auto;
+        width: 30vw;
+        height: 20vh;
+        z-index: 1; /* the clock layer sits over the events, lab hours and black */
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Events or QR while the lab is open, the dimmed lab hours when closed, black when the screen is off (nothing shown).
+         The clock layer goes on top of whichever of those is showing. -->
+    <iframe id="events" title="Events or QR"></iframe>
+    <iframe id="lab" title="Lab hours" hidden></iframe>
+    <iframe id="clock" title="Clock" hidden></iframe>
+    <script>
+      const C = window.SIGNAGE_CONFIG;
+      const HOUR = 3600e3;
+      // Minutes after midnight in the lab's time zone.
+      const DAY_START = 8 * 60, LAB_OPEN = 12 * 60, LAB_CLOSE = 18 * 60, DAY_END = 21 * 60;
+      const params = new URLSearchParams(location.search);
+      const FAKE_NOW = Date.parse(params.get("now")); // testing: inside-tv.html?now=2026-12-04T18:50:00-05:00
+      const nowMs = () => (isNaN(FAKE_NOW) ? Date.now() : FAKE_NOW);
+      const eventsFrame = document.getElementById("events"),
+        labFrame = document.getElementById("lab");
+      eventsFrame.src = "screens/EventsOrQR.html" + (params.has("now") ? "?now=" + encodeURIComponent(params.get("now")) : "");
+      labFrame.src = "screens/lab-hours-archive.html";
+      const clockFrame = document.getElementById("clock");
+      clockFrame.src = "widgets/clock/add-a-clock-2026-12-03-1132.html";
+
+      // Pure rule: "events" while open (QR overrides, and after 6pm only with an event tonight), else "lab", black 9pm to 8am.
+      const modeAt = (m, qrOn, tonight) =>
+        m < DAY_START || m >= DAY_END
+          ? "black"
+          : m >= LAB_OPEN && m < LAB_CLOSE
+            ? "events"
+            : qrOn || (m >= LAB_CLOSE && tonight)
+              ? "events"
+              : "lab";
+      console.assert(
+        modeAt(7 * 60 + 59, true, true) === "black" &&
+          modeAt(8 * 60, false, false) === "lab" &&
+          modeAt(8 * 60, true, false) === "events" &&
+          modeAt(11 * 60 + 59, false, false) === "lab" &&
+          modeAt(12 * 60, false, false) === "events" &&
+          modeAt(17 * 60 + 59, false, false) === "events" &&
+          modeAt(18 * 60, false, false) === "lab" &&
+          modeAt(18 * 60, false, true) === "events" &&
+          modeAt(20 * 60 + 59, false, true) === "events" &&
+          modeAt(21 * 60, false, true) === "black" &&
+          modeAt(21 * 60, true, true) === "black" &&
+          modeAt(0, true, true) === "black",
+        "modeAt()",
+      );
+
+      // Local date and minute of day in the lab's time zone.
+      const local = (ms) =>
+        Object.fromEntries(
+          new Intl.DateTimeFormat("en-GB", { timeZone: C.timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(ms).map((p) => [p.type, p.value]),
+        );
+      const dayOf = (ms) => {
+        const p = local(ms);
+        return `${p.year}-${p.month}-${p.day}`;
+      };
+      const minuteOf = (ms) => {
+        const p = local(ms);
+        return +p.hour * 60 + +p.minute;
+      };
+
+      // An event is "tonight" when it starts today and is still live at 6pm (it overlaps 6pm to 9pm).
+      const eventTonight = (events, now) =>
+        events.some((e) => {
+          const start = minuteOf(e.startMs), live = (e.durationHours ?? C.liveMaxHours ?? 5) * 60;
+          return dayOf(e.startMs) === dayOf(now) && start < DAY_END && start + live > LAB_CLOSE;
+        });
+
+      // The events and QR window come from the events-or-QR page itself, so the rules match what it shows.
+      function modeFor(now) {
+        const ev = eventsFrame.contentWindow;
+        const events = ev?.buildEvents ? ev.buildEvents() : [];
+        return modeAt(minuteOf(now), !!ev?.qrEventAt?.(events, now), eventTonight(events, now));
+      }
+
+      let shown;
+      function update() {
+        const mode = modeFor(nowMs());
+        if (mode === shown) return;
+        shown = mode;
+        eventsFrame.hidden = mode !== "events";
+        labFrame.hidden = mode !== "lab";
+        clockFrame.hidden = mode === "black";
+      }
+      update();
+      setInterval(update, 30e3);
+    </script>
+  </body>
+</html>

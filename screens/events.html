@@ -157,6 +157,26 @@
         font-weight: 400;
         overflow-wrap: anywhere; /* long URLs wrap inside the card */
       }
+      /* Dated special card (Nov 10): the picture fills the whole card and the text sits over its bottom */
+      /* Wider than a slot, centred in the room left between the 2nd card (ends at x=787) and the screen edge (1280): 35px each side */
+      .card.special {
+        left: 822px;
+        width: 423px;
+        background: none; /* no white card behind the picture */
+      }
+      .card.special .head {
+        position: absolute;
+        inset: 0;
+        height: auto;
+        background-size: contain !important; /* the whole picture, not cropped */
+        background-repeat: no-repeat !important; /* one copy only; the space left over stays white */
+        background-position: center !important;
+        background-color: transparent;
+      }
+      .card.special .body,
+      .card.special .rel {
+        display: none; /* picture only: no event details or date label */
+      }
       /* Happening now: drawn outside the card so nothing inside moves */
       .card.live {
         outline: 4px solid #ff2d55;
@@ -221,6 +241,7 @@
       // ---- header / stage ----
       const stage = document.getElementById("stage");
       let maxEvents = C.maxEvents, extraCardDays = null;
+      const monthDay = (ms) => new Date(ms).toLocaleDateString("en-US", { timeZone: C.timeZone, month: "2-digit", day: "2-digit" }).replace("/", "-");
       function applySeason(now) { // background, text color and card count follow the season; render() re-checks it
         const s = signageSeason(new Date(now));
         stage.style.background = s.background || C.background;
@@ -263,6 +284,7 @@
             infoImage: a.infoImage,
             infoCaption: a.infoCaption,
             infoLink: a.infoLink,
+            attendanceEnabled: a.attendanceEnabled,
             headerBackground: a.image
               ? `url("${a.image.replace(/["\\]/g, encodeURIComponent)}") center / cover`
               : undefined,
@@ -287,6 +309,26 @@
           if (o[k] !== undefined && o[k] !== "" && k !== "match") r[k] = o[k];
         return r;
       }
+
+      // Events starting at the same time (e.g. two talks on one night) become one card. The attendance-enabled one
+      // leads (sorted first, its header and logo win); the others' titles, presenters, places and descriptions are joined on.
+      function groupSameTime(list) {
+        const byStart = new Map();
+        for (const e of list) byStart.set(e.startMs, [...(byStart.get(e.startMs) ?? []), e]);
+        return [...byStart.values()].map((group) => {
+          if (group.length < 2) return group[0];
+          group.sort((a, b) => (b.attendanceEnabled ? 1 : 0) - (a.attendanceEnabled ? 1 : 0)); // stable: ties keep their order
+          const uniq = (f) => [...new Set(group.map(f).filter(Boolean))];
+          return {
+            ...Object.assign({}, ...[...group].reverse()), // fields the lead lacks (e.g. an info image) come from the others
+            presenter: uniq((e) => e.presenter).join(" & "),
+            location: uniq((e) => e.location).join(" & "),
+            descriptions: uniq((e) => e.description),
+          };
+        });
+      }
+      console.assert(groupSameTime([{ startMs: 1, title: "B" }, { startMs: 1, title: "A", attendanceEnabled: true }])[0].title === "A");
+      console.assert(groupSameTime([{ startMs: 1, title: "B" }, { startMs: 2, title: "A" }]).length === 2);
 
       // ---- time ----
       function relative(startMs, endMs, now) {
@@ -321,7 +363,8 @@
       function render() {
         const now = isNaN(FAKE_NOW) ? Date.now() : FAKE_NOW;
         applySeason(now);
-        const all = buildEvents().sort((a, b) => a.startMs - b.startMs);
+        logo.src = (C.specialDays?.[monthDay(now)] ?? {}).logo || C.logo || ""; // a dated special overrides the logo; checked every render
+        const all = groupSameTime(buildEvents().sort((a, b) => a.startMs - b.startMs));
         // No end time in the API: explicit durationHours wins, else liveMaxHours or until the next event starts.
         for (const e of all) {
           const next = all.find((n) => n.startMs > e.startMs);
@@ -338,8 +381,17 @@
             (e) =>
               e.endMs > now && e.startMs - now < C.hideAfterDays * 24 * HOUR,
           )
-          .filter((e, i) => i < 2 || extraCardDays == null || e.startMs - now <= extraCardDays * 24 * HOUR) // 3rd+ card: only if soon
-          .slice(0, Math.min(maxEvents, SLOTS.length));
+          .filter((e, i) => i < 2 || extraCardDays == null || e.startMs - now <= extraCardDays * 24 * HOUR); // 3rd+ card: only if soon
+        const day = C.specialDays?.[monthDay(now)] ?? {};
+        if (day.image) { // a dated card in the 3rd slot, on its day only. shortcut: -05:00 assumes EST, true for Nov 10; add DST handling for other dates
+          const startMs = Date.parse(`${new Date(now).toLocaleDateString("en-CA", { timeZone: C.timeZone })}T00:00:00-05:00`);
+          events.splice(2, 0, {
+            ...C.defaults, title: day.caption, location: day.location, logo: "", special: true,
+            headerBackground: `url("${day.image}") center / cover`,
+            startMs, endMs: startMs + 24 * HOUR, // the whole day
+          });
+        }
+        events.splice(Math.min(maxEvents, SLOTS.length)); // keep at most the slots on screen
 
         const cards = document.getElementById("cards");
         cards.replaceChildren();
@@ -354,8 +406,8 @@
           cards.append(empty);
         }
         for (const [i, e] of events.entries()) {
-          const card = el("div", "card");
-          card.style.left = SLOTS[i] + "px";
+          const card = el("div", e.special ? "card special" : "card");
+          if (!e.special) card.style.left = SLOTS[i] + "px"; // the special card has its own place in the CSS
           const head = el("div", "head");
           head.style.background = e.headerBackground;
           if (e.logo) {
@@ -365,12 +417,12 @@
             head.append(img);
           }
           const body = el("div", "body");
-          const rel = relative(e.startMs, e.endMs, now);
+          const rel = e.special ? "Today" : relative(e.startMs, e.endMs, now);
           if (rel === "Happening Now!") card.classList.add("live");
           head.append(el("div", "rel", rel));
           body.append(
             el("div", null, null),
-            line("When:", signageWhen(e.startMs, now)),
+            line("When:", e.special ? "All day" : signageWhen(e.startMs, now)),
             line("Where:", placeText(e.location, new Date(e.startMs)) || "TBA", "where"),
           );
           body.firstChild.append(
@@ -378,12 +430,10 @@
             el("br"),
             el("b", null, `Presented By: ${e.presenter}`),
           );
-          if (e.description) {
+          const descs = (e.descriptions ?? [e.description]).filter(Boolean);
+          if (descs.length) {
             const d = el("div", "desc");
-            d.append(
-              el("b", null, "Description"),
-              el("p", null, e.description),
-            );
+            d.append(el("b", null, "Description"), ...descs.map((t) => el("p", null, t)));
             body.append(d);
           }
           if (e.infoImage) {

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lab Hours</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/sse-mark.svg" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="screen.css" />
+    <style>
+      #stage {
+        color: #fff;
+        background: linear-gradient(135deg, rgba(72, 145, 255, 0) 15%, rgba(72, 145, 255, 0.1) 87%), #1b262c;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <img src="img/sse-logo.png" alt="SSE" style="left: 596px; top: 200px; width: 88px; height: 88px" />
+      <h1 class="t c" style="--b: 383.9; font-size: 72px; font-weight: 700; letter-spacing: -0.025em">Society of Software Engineers</h1>
+      <p class="t c" style="--b: 456; font-size: 25.5px">Lab Hours: <b>12:00 PM to 6:00 PM</b></p>
+      <p class="t c" style="--b: 588; font-size: 25.5px">Screen will go black automatically at 9:00 PM</p>
+      <svg style="left: 610px; top: 608px; opacity: 0.3" width="60" height="60" viewBox="610 608 60 60" fill="none">
+            <path d="M613.961 637.05C613.961 651.962 626.049 664.05 640.961 664.05C652.323 664.05 662.045 657.033 666.03 647.096C662.921 648.346 659.518 649.05 655.961 649.05C641.049 649.05 628.961 636.962 628.961 622.05C628.961 618.51 629.655 615.088 630.894 611.99C620.968 615.981 613.961 625.697 613.961 637.05Z" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+      </svg>
+      <!-- the export dims the whole screen with a 60% black layer -->
+      <div style="inset: 0; background: rgba(0, 0, 0, 0.6)"></div>
+    </div>
+    <script>
+      const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1280, innerHeight / 720));
+      addEventListener("resize", fit);
+      fit();
+    </script>
+  </body>
+</html>

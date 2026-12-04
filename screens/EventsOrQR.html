@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- paths are relative to the site root, one folder up (same as the other screens) -->
+    <base href="../" />
+    <title>Events or QR</title>
+    <link rel="icon" type="image/svg+xml" href="assets/sse-mark.svg" />
+    <script src="config.js"></script>
+    <script src="assets/signage-client.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      iframe {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      iframe[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The two pages are embedded as they are, so any change to screens/events.html or screens/qr.html shows here. -->
+    <iframe id="events" title="Events"></iframe>
+    <iframe id="qr" title="Event check-in" hidden></iframe>
+    <script>
+      const C = window.SIGNAGE_CONFIG;
+      const HOUR = 3600e3,
+        LEAD = 15 * 60e3, // QR window: from 15 min before an event's start
+        LIVE = 5 * HOUR, // until 5 h after its start (same windows as server/schedule-qr.js)
+        CACHE_KEY = "signage-api-cache";
+      const params = new URLSearchParams(location.search);
+      const FAKE_NOW = Date.parse(params.get("now")); // testing: EventsOrQR.html?now=2026-12-10T18:50:00-05:00
+      const nowMs = () => (isNaN(FAKE_NOW) ? Date.now() : FAKE_NOW);
+      // Query string for an embedded page: its own params, plus ?now= passed on for testing.
+      const withNow = (query) => {
+        const p = new URLSearchParams(query);
+        if (params.has("now")) p.set("now", params.get("now"));
+        const s = p.toString();
+        return s ? "?" + s : "";
+      };
+      const eventsFrame = document.getElementById("events"),
+        qrFrame = document.getElementById("qr");
+      eventsFrame.src = "screens/events.html" + withNow("");
+
+      // ---- data: the same merge as screens/qr.html, so the events and their times match what that page shows ----
+      let apiEvents = [];
+      async function loadApi() {
+        try {
+          apiEvents = await signageFetchEvents();
+        } catch (e) {
+          apiEvents = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+        }
+      }
+      const strip = (o) =>
+        Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== "" && k !== "match"));
+      function buildEvents() {
+        const fromApi = apiEvents.map((a) => {
+          let e = { id: a.id, title: a.title, start: a.date, attendanceEnabled: a.attendanceEnabled };
+          for (const rule of C.rules || [])
+            if (new RegExp(rule.match, "i").test(a.title)) e = { ...e, ...strip(rule) };
+          return { ...e, ...(C.overrides || {})[a.id] };
+        });
+        return [...fromApi, ...(C.manualEvents || [])]
+          .map((e) => ({ ...C.defaults, ...strip(e), startMs: Date.parse(e.start) }))
+          .filter((e) => !e.hide && !isNaN(e.startMs));
+      }
+
+      // ---- QR window ----
+      // Events with a check-in QR (the same test as qr.html). qr.html?event= finds an event by id, so id is required.
+      // shortcut: a manual event without an id gets no QR window, add an id to give it one.
+      const hasQr = (e) => e.id != null && !!(e.qrUrl || e.attendanceEnabled);
+
+      // The event whose QR window holds `now`, else null. Windows never overlap: each one ends 15 min before the next starts.
+      function qrEventAt(all, now) {
+        const att = all.filter(hasQr).sort((a, b) => a.startMs - b.startMs);
+        return (
+          att.find((e, i) => {
+            const next = att[i + 1];
+            return now >= e.startMs - LEAD && now < Math.min(e.startMs + LIVE, next ? next.startMs - LEAD : Infinity);
+          }) ?? null
+        );
+      }
+      { // self-check (LEAD 15 min, LIVE 5 h): A starts at 0h; B has no attendance; C at 8h; D at 14h
+        const t = (now) =>
+          qrEventAt(
+            [
+              { id: "a", attendanceEnabled: true, title: "A", startMs: 0 },
+              { id: "b", attendanceEnabled: false, title: "B", startMs: 2 * HOUR },
+              { id: "c", attendanceEnabled: true, title: "C", startMs: 8 * HOUR },
+              { id: "d", attendanceEnabled: true, title: "D", startMs: 14 * HOUR },
+            ],
+            now,
+          )?.title;
+        console.assert(
+          t(-0.5 * HOUR) === undefined &&
+            t(-0.25 * HOUR) === "A" &&
+            t(4.99 * HOUR) === "A" &&
+            t(5 * HOUR) === undefined &&
+            t(7.75 * HOUR) === "C" &&
+            t(12.99 * HOUR) === "C" &&
+            t(13 * HOUR) === undefined &&
+            t(13.8 * HOUR) === "D" &&
+            t(19.1 * HOUR) === undefined,
+          "qrEventAt()",
+        );
+      }
+
+      // ---- show: the QR page while an event's window is open, else the events page ----
+      let qrSrc = "";
+      function render() {
+        const e = qrEventAt(buildEvents(), nowMs());
+        if (e) {
+          const src = "screens/qr.html" + withNow("event=" + encodeURIComponent(e.id));
+          if (src !== qrSrc) qrFrame.src = qrSrc = src; // new event: load its QR page
+        }
+        qrFrame.hidden = !e;
+        eventsFrame.hidden = !!e;
+      }
+
+      loadApi().then(render);
+      setInterval(render, 30e3);
+      setInterval(() => loadApi().then(render), C.refreshMinutes * 60e3);
+    </script>
+  </body>
+</html>

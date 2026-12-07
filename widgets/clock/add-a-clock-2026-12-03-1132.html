@@ -352,7 +352,7 @@ html {
 
 /* Full day/date on line 1, time with seconds and time zone on line 2. Sized to the zone box.
    Each size has a plain vh/vw fallback first for players without container query units. */
-.dck .ft-in:not(#\#):not(#\#):not(#\#){ display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; white-space: nowrap; color: #ffffff; padding: 2cqmin; gap: 0; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 6px rgba(0,0,0,.7), 0 2px 10px rgba(0,0,0,.5); }
+.dck .ft-in:not(#\#):not(#\#):not(#\#){ display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; white-space: nowrap; color: #ffffff; padding: 2cqmin; gap: 0; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 6px rgba(0,0,0,.7), 0 2px 10px rgba(0,0,0,.5); }
 .dck .ft-day:not(#\#):not(#\#):not(#\#){ font-size: 6.6vw; font-size: min(20cqh, 6.6cqw); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .dck .ft-time:not(#\#):not(#\#):not(#\#){ font-size: 10.5vw; font-size: min(44cqh, 10.5cqw); font-weight: 800; line-height: 1.05; margin-top: 0.1em; font-variant-numeric: tabular-nums; }
 .dck .ft-date:not(#\#):not(#\#):not(#\#), .dck .ft-tz:not(#\#):not(#\#):not(#\#){ display: none; }
@@ -425,6 +425,8 @@ html {
   function offset(tz){try{var p=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'shortOffset'}).formatToParts(new Date());var f=p.find(function(x){return x.type==='timeZoneName';});return f?f.value.replace('GMT','UTC'):'';}catch(e){return '';}}
   function tzShort(t,c){try{var p=new Intl.DateTimeFormat('en-US',{timeZone:c.tz,timeZoneName:'short'}).formatToParts(t);var f=p.find(function(x){return x.type==='timeZoneName';});return f?f.value:'';}catch(e){return '';}}
   function set(sfx,val){var el=document.getElementById('responsive-clock-0-1796315537108-'+sfx);if(el&&el.textContent!==val)el.textContent=val;}
+  // Shrink a line that is wider than the box (long day and month names, wider system fonts), so it stays inside the background.
+  function fitLine(sfx){var el=document.getElementById('responsive-clock-0-1796315537108-'+sfx);if(!el)return;el.style.fontSize='';var max=el.parentNode.clientWidth*0.94,w=el.offsetWidth;if(w>max)el.style.fontSize=(parseFloat(getComputedStyle(el).fontSize)*max/w)+'px';}
   function classicTime(t,c){var o={hour:'2-digit',minute:'2-digit',hour12:!c.f24,timeZone:c.tz};if(c.sec)o.second='2-digit';try{var x=new Intl.DateTimeFormat('en-US',o).format(t);return c.f24?x.replace(/^24/,'00'):x;}catch(e){var p=parts(t,c);return p.hh+':'+p.mm+(c.sec?':'+p.ss:'');}}
   function faces(now){
     var list=root.querySelectorAll('svg.pcv-face');
@@ -440,7 +442,7 @@ html {
   function tick(){
     var now=new Date(), c=cfg(), p=parts(now,c);
     faces(now);
-    if(V==='fullDayTime'){ set('fd',dstr(now,c,{weekday:'long',month:'long',day:'numeric',year:'numeric'})); set('ftime',dstr(now,c,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:!c.f24})+' '+tzShort(now,c)); }
+    if(V==='fullDayTime'){ set('fd',dstr(now,c,{weekday:'long',month:'long',day:'numeric',year:'numeric'})); set('ftime',dstr(now,c,{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:!c.f24})+' '+tzShort(now,c)); fitLine('fd'); fitLine('ftime'); }
     else if(V==='classic'){ set('time',classicTime(now,c)); if(c.date) set('date',dstr(now,c,{weekday:'short',month:'short',day:'numeric'})); }
     else if(V==='dayDate'){ set('wd',dstr(now,c,{weekday:'long'})); set('dd',dstr(now,c,{day:'numeric'})); }
     else if(V==='bigTime'){ set('hh',p.hh); set('mm',p.mm); set('wd',dstr(now,c,{weekday:'short'}).toUpperCase()); set('dd',dstr(now,c,{day:'numeric'})); }

@@ -26,13 +26,15 @@
         display: none;
       }
       #clock {
-        /* top-right corner; the clock page fits itself to this box, so a smaller box is a smaller clock */
-        top: 0;
-        right: 0;
+        /* top-right corner of the background (the 16:9 events or lab stage, centred with bars elsewhere), so it never runs past that background's right edge; the clock page fits itself to this box */
+        --sw: min(100vw, calc(100vh * 16 / 9)); /* background width */
+        --sh: min(100vh, calc(100vw * 9 / 16)); /* background height */
+        top: calc((100vh - var(--sh)) / 2);
+        right: calc((100vw - var(--sw)) / 2);
         bottom: auto;
         left: auto;
-        width: 30vw;
-        height: 20vh;
+        width: calc(var(--sw) * 0.3);
+        height: calc(var(--sh) * 0.2);
         z-index: 1; /* the clock layer sits over the events, lab hours and black */
         pointer-events: none;
       }

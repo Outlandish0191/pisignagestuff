@@ -62,16 +62,30 @@
         }
       }
       const strip = (o) =>
-        Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== "" && k !== "match"));
+        Object.fromEntries(
+          Object.entries(o).filter(
+            ([k, v]) => v !== undefined && v !== "" && k !== "match",
+          ),
+        );
       function buildEvents() {
         const fromApi = apiEvents.map((a) => {
-          let e = { id: a.id, title: a.title, start: a.date, attendanceEnabled: a.attendanceEnabled };
+          let e = {
+            id: a.id,
+            title: a.title,
+            start: a.date,
+            attendanceEnabled: a.attendanceEnabled,
+          };
           for (const rule of C.rules || [])
-            if (new RegExp(rule.match, "i").test(a.title)) e = { ...e, ...strip(rule) };
+            if (new RegExp(rule.match, "i").test(a.title))
+              e = { ...e, ...strip(rule) };
           return { ...e, ...(C.overrides || {})[a.id] };
         });
         return [...fromApi, ...(C.manualEvents || [])]
-          .map((e) => ({ ...C.defaults, ...strip(e), startMs: Date.parse(e.start) }))
+          .map((e) => ({
+            ...C.defaults,
+            ...strip(e),
+            startMs: Date.parse(e.start),
+          }))
           .filter((e) => !e.hide && !isNaN(e.startMs));
       }
 
@@ -86,18 +100,41 @@
         return (
           att.find((e, i) => {
             const next = att[i + 1];
-            return now >= e.startMs - LEAD && now < Math.min(e.startMs + LIVE, next ? next.startMs - LEAD : Infinity);
+            return (
+              now >= e.startMs - LEAD &&
+              now <
+                Math.min(
+                  e.startMs + LIVE,
+                  next ? next.startMs - LEAD : Infinity,
+                )
+            );
           }) ?? null
         );
       }
-      { // self-check (LEAD 15 min, LIVE 5 h): A starts at 0h; B has no attendance; C at 8h; D at 14h
+      {
+        // self-check (LEAD 15 min, LIVE 5 h): A starts at 0h; B has no attendance; C at 8h; D at 14h
         const t = (now) =>
           qrEventAt(
             [
               { id: "a", attendanceEnabled: true, title: "A", startMs: 0 },
-              { id: "b", attendanceEnabled: false, title: "B", startMs: 2 * HOUR },
-              { id: "c", attendanceEnabled: true, title: "C", startMs: 8 * HOUR },
-              { id: "d", attendanceEnabled: true, title: "D", startMs: 14 * HOUR },
+              {
+                id: "b",
+                attendanceEnabled: false,
+                title: "B",
+                startMs: 2 * HOUR,
+              },
+              {
+                id: "c",
+                attendanceEnabled: true,
+                title: "C",
+                startMs: 8 * HOUR,
+              },
+              {
+                id: "d",
+                attendanceEnabled: true,
+                title: "D",
+                startMs: 14 * HOUR,
+              },
             ],
             now,
           )?.title;
@@ -120,7 +157,8 @@
       function render() {
         const e = qrEventAt(buildEvents(), nowMs());
         if (e) {
-          const src = "screens/qr.html" + withNow("event=" + encodeURIComponent(e.id));
+          const src =
+            "screens/qr.html" + withNow("event=" + encodeURIComponent(e.id));
           if (src !== qrSrc) qrFrame.src = qrSrc = src; // new event: load its QR page
         }
         qrFrame.hidden = !e;

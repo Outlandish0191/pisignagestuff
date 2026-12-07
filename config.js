@@ -21,7 +21,7 @@ window.SIGNAGE_CONFIG = {
   logo: "assets/sse-mark.svg", // top-left logo (png/svg), "" to hide
   // Dated specials on the events page (inside TV shows it too). "MM-DD" in timeZone, applies for the whole day.
   specialDays: {
-    "11-10": { image: "assets/WreckEdmundFitzgerald.jpg"},
+    "11-10": { image: "assets/WreckEdmundFitzgerald.jpg" },
     "04-01": { logo: "assets/sse-logo-april-fools.svg" }, // April Fools: the hand-drawn cube for the whole day
   },
   textColor: "", // title + tagline color on events.html; "" = white
@@ -32,10 +32,35 @@ window.SIGNAGE_CONFIG = {
   // card only shows if it starts within that many days.
   // Empty the list to use the single `background` below on the events page; other screens then use a plain gradient.
   seasons: [
-    { name: "spring", start: "02-23", background: "url(assets/backgrounds/spring-gradient.png) center / cover", gradient: "url(assets/backgrounds/spring-gradient.png) center / cover", textColor: "#111" },
-    { name: "summer", start: "05-25", background: "url(assets/backgrounds/summer-gradient.png) center / cover", gradient: "url(assets/backgrounds/summer-gradient.png) center / cover", textColor: "#111" },
-    { name: "fall", start: "08-25", background: "url(assets/backgrounds/fall-special.png) center / cover", gradient: "url(assets/backgrounds/fall-gradient.png) center / cover", textColor: "#111", extraCardDays: 7 }, // tree on the right: a 3rd card only if it starts within a week
-    { name: "winter", start: "11-24", background: "url(assets/backgrounds/winter-gradient.png) center / cover", gradient: "url(assets/backgrounds/winter-gradient.png) center / cover", textColor: "#111" },
+    {
+      name: "spring",
+      start: "02-23",
+      background: "url(assets/backgrounds/spring-gradient.png) center / cover",
+      gradient: "url(assets/backgrounds/spring-gradient.png) center / cover",
+      textColor: "#111",
+    },
+    {
+      name: "summer",
+      start: "05-25",
+      background: "url(assets/backgrounds/summer-gradient.png) center / cover",
+      gradient: "url(assets/backgrounds/summer-gradient.png) center / cover",
+      textColor: "#111",
+    },
+    {
+      name: "fall",
+      start: "08-25",
+      background: "url(assets/backgrounds/fall-special.png) center / cover",
+      gradient: "url(assets/backgrounds/fall-gradient.png) center / cover",
+      textColor: "#111",
+      extraCardDays: 7,
+    }, // tree on the right: a 3rd card only if it starts within a week
+    {
+      name: "winter",
+      start: "11-24",
+      background: "url(assets/backgrounds/winter-gradient.png) center / cover",
+      gradient: "url(assets/backgrounds/winter-gradient.png) center / cover",
+      textColor: "#111",
+    },
   ],
   // Used only when seasons is empty. Backgrounds live in assets/backgrounds/. Uncomment one (and its textColor/maxEvents if given):
   background: "url(assets/backgrounds/spring-special.png) center top / cover", // the original Events design

@@ -236,7 +236,8 @@
       let apiEvents = [];
 
       const stage = document.getElementById("stage");
-      const applySeason = () => (stage.style.background = signageSeasonGradient(new Date(nowMs()))); // gradient only: specials are events-only
+      const applySeason = () =>
+        (stage.style.background = signageSeasonGradient(new Date(nowMs()))); // gradient only: specials are events-only
       applySeason();
       document.getElementById("title").textContent = C.title;
       const logo = document.getElementById("logo");
@@ -293,11 +294,15 @@
       // The attendance event to check in to now: the one happening, else the next one. It ends at liveMaxHours
       // (or durationHours), or when the next attendance event starts. The schedule decides when this page is shown.
       function checkinEvent(all, now) {
-        const att = all.filter((e) => qrTarget(e)).sort((a, b) => a.startMs - b.startMs);
+        const att = all
+          .filter((e) => qrTarget(e))
+          .sort((a, b) => a.startMs - b.startMs);
         for (const [i, e] of att.entries()) {
           const next = att[i + 1];
           const end = Math.min(
-            e.durationHours != null ? e.startMs + e.durationHours * HOUR : e.startMs + C.liveMaxHours * HOUR,
+            e.durationHours != null
+              ? e.startMs + e.durationHours * HOUR
+              : e.startMs + C.liveMaxHours * HOUR,
             next ? next.startMs : Infinity,
           );
           if (now < end) return { ...e, endMs: end };
@@ -310,9 +315,24 @@
           checkinEvent(
             [
               { id: "a", attendanceEnabled: true, title: "A", startMs: 0 },
-              { id: "b", attendanceEnabled: false, title: "B", startMs: 2 * HOUR },
-              { id: "c", attendanceEnabled: true, title: "C", startMs: 8 * HOUR },
-              { id: "d", attendanceEnabled: true, title: "D", startMs: 14 * HOUR },
+              {
+                id: "b",
+                attendanceEnabled: false,
+                title: "B",
+                startMs: 2 * HOUR,
+              },
+              {
+                id: "c",
+                attendanceEnabled: true,
+                title: "C",
+                startMs: 8 * HOUR,
+              },
+              {
+                id: "d",
+                attendanceEnabled: true,
+                title: "D",
+                startMs: 14 * HOUR,
+              },
             ],
             now,
           )?.title;
@@ -363,16 +383,31 @@
         applySeason(); // a season can start while the page is open
         const now = nowMs(),
           main = document.getElementById("main");
-        const e = EVENT_ID ? pick(buildEvents()) : checkinEvent(buildEvents(), now);
+        const e = EVENT_ID
+          ? pick(buildEvents())
+          : checkinEvent(buildEvents(), now);
         if (!e) {
           if (shownKey !== "none")
-            main.replaceChildren(el("div", "empty", EVENT_ID ? "Event not found" : "No check-in right now"));
+            main.replaceChildren(
+              el(
+                "div",
+                "empty",
+                EVENT_ID ? "Event not found" : "No check-in right now",
+              ),
+            );
           shownKey = "none";
           return;
         }
         const rel = relative(e.startMs, e.endMs, now),
           target = qrTarget(e);
-        const key = [target?.url, e.title, e.presenter, rel, e.location, e.description].join("|");
+        const key = [
+          target?.url,
+          e.title,
+          e.presenter,
+          rel,
+          e.location,
+          e.description,
+        ].join("|");
         if (key === shownKey) return; // avoid redrawing the QR every tick
         shownKey = key;
 
@@ -382,20 +417,33 @@
         const caption = target?.caption ?? "";
 
         const info = el("div", "info");
-        const line = (text) => Object.assign(el("div", null, text), { className: "line" });
+        const line = (text) =>
+          Object.assign(el("div", null, text), { className: "line" });
         const pill = el("div", "rel", rel);
         if (rel === "Happening Now!") pill.className = "live";
         info.append(
           pill,
           el("div", "etitle", e.title),
           // "SSE" is the config default, so it says nothing on this screen.
-          ...(e.presenter?.trim() && !/^sse$/i.test(e.presenter.trim()) ? [line(`Presented By: ${e.presenter.trim()}`)] : []),
+          ...(e.presenter?.trim() && !/^sse$/i.test(e.presenter.trim())
+            ? [line(`Presented By: ${e.presenter.trim()}`)]
+            : []),
           line(signageWhen(e.startMs, now)),
           line(`Where: ${placeText(e.location, new Date(e.startMs)) || "TBA"}`),
           ...(e.description ? [el("div", "desc", e.description)] : []),
-          caption ? el("div", "scan", caption) : el("div", "noattend", "Attendance isn't enabled for this event, no need to check in."),
+          caption
+            ? el("div", "scan", caption)
+            : el(
+                "div",
+                "noattend",
+                "Attendance isn't enabled for this event, no need to check in.",
+              ),
         );
-        main.replaceChildren(...(box ? [box] : []), info, ...(caption ? [el("div", "scan2", caption)] : []));
+        main.replaceChildren(
+          ...(box ? [box] : []),
+          info,
+          ...(caption ? [el("div", "scan2", caption)] : []),
+        );
         fitInfo();
       }
 

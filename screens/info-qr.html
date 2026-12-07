@@ -6,7 +6,10 @@
     <base href="../" />
     <title>Info</title>
     <link rel="icon" type="image/svg+xml" href="assets/sse-mark.svg" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+    />
     <link rel="stylesheet" href="screens/screen.css" />
     <script src="config.js"></script>
     <script src="assets/seasons.js"></script>
@@ -16,7 +19,8 @@
       // ---- Edit this block for each announcement ----
       const INFO = {
         title: "Volunteer", // next to the SSE logo
-        headline: "Come talk to high school students about Software Engineering!",
+        headline:
+          "Come talk to high school students about Software Engineering!",
         // one string per line
         lines: [
           "High school visit this Monday 11/10 at 9:30 am at the Webster Thomas High school with Professor Martinez!!",
@@ -96,15 +100,23 @@
       signageSeasonBackground(stage);
       document.getElementById("title").textContent = INFO.title;
       document.getElementById("headline").textContent = INFO.headline;
-      document.getElementById("lines").replaceChildren(
-        ...INFO.lines.map((t) => Object.assign(document.createElement("div"), { textContent: t })),
-      );
+      document
+        .getElementById("lines")
+        .replaceChildren(
+          ...INFO.lines.map((t) =>
+            Object.assign(document.createElement("div"), { textContent: t }),
+          ),
+        );
       const qrBox = document.getElementById("qr");
       if (INFO.qrUrl) {
         qrBox.innerHTML = qrSvgWithMark(INFO.qrUrl);
       } else qrBox.remove();
 
-      const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1280, innerHeight / 720));
+      const fit = () =>
+        stage.style.setProperty(
+          "--s",
+          Math.min(innerWidth / 1280, innerHeight / 720),
+        );
       addEventListener("resize", fit);
       fit();
     </script>

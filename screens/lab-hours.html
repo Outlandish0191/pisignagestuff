@@ -26,9 +26,16 @@
     <iframe id="frame" title="Lab hours"></iframe>
     <script>
       const TZ = "America/New_York";
-      const OPEN = 12 * 60, CLOSE = 18 * 60; // lab hours, in minutes after midnight
-      const ON = 7 * 60, OFF = 19 * 60 + 30; // screen on from ON to OFF; ON is a guess, the archive only says it goes black at 7:30 PM
-      const pageFor = (t) => (t >= OPEN && t < CLOSE ? "sse.html" : t >= ON && t < OFF ? "lab-hours-archive.html" : null);
+      const OPEN = 12 * 60,
+        CLOSE = 18 * 60; // lab hours, in minutes after midnight
+      const ON = 7 * 60,
+        OFF = 19 * 60 + 30; // screen on from ON to OFF; ON is a guess, the archive only says it goes black at 7:30 PM
+      const pageFor = (t) =>
+        t >= OPEN && t < CLOSE
+          ? "sse.html"
+          : t >= ON && t < OFF
+            ? "lab-hours-archive.html"
+            : null;
       console.assert(
         pageFor(6 * 60 + 59) === null &&
           pageFor(7 * 60) === "lab-hours-archive.html" &&
@@ -38,10 +45,15 @@
           pageFor(18 * 60) === "lab-hours-archive.html" &&
           pageFor(19 * 60 + 29) === "lab-hours-archive.html" &&
           pageFor(19 * 60 + 30) === null &&
-          pageFor(0) === null
+          pageFor(0) === null,
       );
       const minutesNow = () => {
-        const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        const [h, m] = new Intl.DateTimeFormat("en-GB", {
+          timeZone: TZ,
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+        })
           .format(new Date())
           .split(":");
         return h * 60 + +m;

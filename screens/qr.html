@@ -10,6 +10,7 @@
     <script src="assets/seasons.js"></script>
     <script src="assets/signage-client.js"></script>
     <script src="assets/qrcode.js"></script>
+    <script src="assets/qr-mark.js"></script>
     <script src="assets/locations.js"></script>
     <style>
       html,
@@ -377,16 +378,7 @@
 
         // No attendance: no QR at all, just the event text and a note.
         const box = target && el("div", "qr");
-        if (box) {
-          const qr = qrcode(0, "M");
-          qr.addData(target.url);
-          qr.make();
-          box.innerHTML = qr.createSvgTag({
-            cellSize: 1,
-            margin: 0,
-            scalable: true,
-          });
-        }
+        if (box) box.innerHTML = qrSvgWithMark(target.url);
         const caption = target?.caption ?? "";
 
         const info = el("div", "info");

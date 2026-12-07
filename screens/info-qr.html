@@ -11,6 +11,7 @@
     <script src="config.js"></script>
     <script src="assets/seasons.js"></script>
     <script src="assets/qrcode.js"></script>
+    <script src="assets/qr-mark.js"></script>
     <script>
       // ---- Edit this block for each announcement ----
       const INFO = {
@@ -100,10 +101,7 @@
       );
       const qrBox = document.getElementById("qr");
       if (INFO.qrUrl) {
-        const qr = qrcode(0, "M");
-        qr.addData(INFO.qrUrl);
-        qr.make();
-        qrBox.innerHTML = qr.createSvgTag({ cellSize: 1, margin: 0, scalable: true });
+        qrBox.innerHTML = qrSvgWithMark(INFO.qrUrl);
       } else qrBox.remove();
 
       const fit = () => stage.style.setProperty("--s", Math.min(innerWidth / 1280, innerHeight / 720));
